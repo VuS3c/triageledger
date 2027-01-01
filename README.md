@@ -1,20 +1,39 @@
 # TriageLedger
 
-**A local-first CLI for turning security scanner output into actionable reports.**
+**A local-first security triage dashboard and CLI for turning scan output into actionable reports.**
 
-Security teams and developers often receive repeated findings across scanners and CI runs. TriageLedger combines compatible reports, deduplicates repeat observations, and compares the current scan to a baseline. It exports a readable Markdown or standalone HTML report and a portable JSON report.
+Security teams and developers often receive repeated findings across scanners and CI runs. TriageLedger combines compatible reports, deduplicates repeat observations, and compares the current scan to a baseline. It exports Markdown, standalone HTML, CSV, portable JSON and optional paginated PDF reports.
 
-- **Local processing:** Python standard library only. No API keys, telemetry or network requests.
-- **Interchange:** reads SARIF 2.1.0 and a small documented JSON format.
+- **Local processing:** no API keys, telemetry or outbound network requests. Core runtime uses only the standard library; PDF is optional.
+- **Interchange:** reads SARIF 2.1.0, native Semgrep, Bandit and Trivy JSON, and the documented normalized format.
 - **Triage:** deterministic deduplication, severity counts, new/unchanged/no-longer-present comparison.
+- **Dashboard:** local browser interface with report and baseline uploads, severity/status filters, search and filtered exports.
 - **CI-friendly:** configurable severity threshold and exit codes.
 - **Portable:** self-contained HTML with escaped input, no scripts or remote assets.
 
-Project status: **v0.1.0 – alpha**. This is a new project; compatibility and adoption are not yet established.
+Project status: **v0.2.0 – alpha**. This is a new project; compatibility and adoption are not yet established.
 
-## Quick start
+## Local dashboard
 
-Requires Python 3.10 or later. No third-party runtime dependencies.
+From the cloned project root, run:
+
+```sh
+python -m triageledger ui --open
+```
+
+The dashboard opens at `http://127.0.0.1:8765/`. Choose one or more current reports and, optionally, previous baseline reports, then select **Build report**. Search by tool, rule, path or message; filter by severity and baseline status; export the filtered findings as HTML, Markdown, CSV, JSON or PDF. The reporting service binds only to loopback, checks the request origin and processes files in memory without storing or uploading them. Use `--port 0` to select a free port and `Ctrl+C` to stop the session. Very large reports show the first 1,000 matching rows on screen; exports include all matching rows.
+
+For genuine PDF output, install the optional PDF dependency from the project root:
+
+```sh
+python -m pip install ".[pdf]"
+```
+
+PDFs are paginated with severity counts, finding details and page numbers. PDF font coverage follows the packaged font; use HTML's browser Print to PDF if a language is not rendered correctly. All other output formats work without installing ReportLab.
+
+## CLI quick start
+
+Requires Python 3.10 or later. No mandatory third-party runtime dependencies. PDF export uses the optional ReportLab extra.
 
 Clone your copy of the source repository, then from its root run:
 
@@ -62,7 +81,18 @@ python -m triageledger next-scan.sarif --baseline baseline.json --new-only --fai
 | 1 | Severity threshold reached |
 | 2 | Input, output or usage error |
 
-Use repeated `--baseline` options to merge previous scan files. The default output format is Markdown; without `-o`, output goes to stdout. `--title` customizes Markdown/HTML titles.
+Use repeated `--baseline` options to merge previous scan files. The default output format is Markdown; without `-o`, output goes to stdout. `--title` customizes Markdown/HTML/PDF titles. CSV is UTF-8.
+
+### Native scanner reports and exports
+
+Merge supported formats alongside SARIF:
+
+```sh
+python -m triageledger examples/semgrep.json examples/bandit.json examples/trivy.json --format csv -o findings.csv
+python -m triageledger examples/current.sarif --format pdf -o findings.pdf
+```
+
+Read [format support](docs/FORMAT_SUPPORT.md) for precisely which fields are imported. CSV exports escape spreadsheet-formula prefixes. The PDF/HTML/CSV/Markdown exports may include sensitive scanner messages and should be reviewed before sharing.
 
 ## Input format
 
@@ -71,6 +101,10 @@ Use repeated `--baseline` options to merge previous scan files. The default outp
 TriageLedger reads scanner name, rule identifier, message, severity, first physical location and partial fingerprints. A valid numeric `security-severity` property (result first, then rule metadata) maps to `critical` (9–10), `high` (7–8.9), `medium` (4–6.9), `low` (above 0, below 4) or `info` (0). Without a score, SARIF result/default-rule levels map from error/warning/note/none to high/medium/low/info. Missing levels default to warning as in SARIF. Unknown values stay `unknown`.
 
 These are **triage categories**, not independently verified CVSS scores. The tool does not detect vulnerabilities itself.
+
+### Native scanner JSON
+
+Semgrep Code, Bandit and Trivy schema version 2 are recognized from report structure. The native adapters do not import source snippets or Trivy secret matches. They do not interpret scanner errors as successful coverage. See [format support](docs/FORMAT_SUPPORT.md) for details.
 
 ### TriageLedger JSON
 
@@ -107,7 +141,7 @@ python -m unittest discover -s tests -v
 python -m triageledger --version
 ```
 
-The test suite uses only the Python standard library. GitHub Actions is configured to run it on multiple Python versions once the repository is published.
+The core test suite uses only the standard library; PDF tests run when its optional dependency is installed. GitHub Actions tests Python 3.10–3.13 with the PDF extra and separately runs a Chromium browser smoke test against synthetic reports (with a screenshot artifact on success). To run the browser test yourself: `python -m pip install ".[pdf]" playwright`, `python -m playwright install chromium`, then `python scripts/browser_smoke.py`.
 
 ## Contributing
 

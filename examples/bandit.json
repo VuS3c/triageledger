@@ -1,0 +1,6 @@
+{
+  "generated_at": "2027-01-02T00:00:00Z",
+  "errors": [],
+  "metrics": {"_totals": {}},
+  "results": [{"test_id": "B000-DEMO", "test_name": "synthetic_demo", "issue_severity": "LOW", "issue_confidence": "MEDIUM", "issue_text": "Synthetic finding: review a risky assumption.", "filename": "demo/application.py", "line_number": 15}]
+}

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "triageledger"
-version = "0.1.0"
-description = "Local-first SARIF and JSON security finding triage and reporting"
+version = "0.2.0"
+description = "Local-first multi-scanner security triage, dashboard and reporting"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}
@@ -13,8 +13,14 @@ keywords = ["sarif", "security", "reporting", "triage", "ci"]
 classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Python :: 3", "Topic :: Security", "License :: OSI Approved :: MIT License"]
 dependencies = []
 
+[project.optional-dependencies]
+pdf = ["reportlab>=4.0,<5"]
+
 [project.scripts]
 triageledger = "triageledger.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["triageledger*"]
+
+[tool.setuptools.package-data]
+triageledger = ["static/*.html", "static/*.js"]

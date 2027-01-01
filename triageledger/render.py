@@ -44,3 +44,34 @@ def render_html(findings: list[Finding], title: str = "Security findings") -> st
 <title>{e(title)} — TriageLedger</title><style>
 :root{{color-scheme:light;font:15px/1.55 system-ui,sans-serif;color:#172033;background:#f5f7fb}}*{{box-sizing:border-box}}body{{margin:0}}main{{max-width:1200px;margin:auto;padding:clamp(20px,4vw,52px)}}header{{border-bottom:1px solid #dce1ea;padding-bottom:22px}}.brand{{color:#335984;font-size:.85rem;font-weight:700;letter-spacing:.10em;text-transform:uppercase}}h1{{font-size:clamp(2rem,4vw,3rem);line-height:1.12;margin:8px 0}}p{{color:#475569;margin:8px 0}}.metrics{{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:24px 0}}.metric{{background:#fff;border:1px solid #dce1ea;border-top:4px solid var(--accent);border-radius:10px;padding:14px}}.metric span{{display:block;color:#475569}}.metric strong{{font-size:1.7rem}}.table-wrap{{overflow:auto;border:1px solid #dce1ea;border-radius:10px;background:white}}table{{border-collapse:collapse;width:100%;min-width:760px}}th,td{{text-align:left;padding:12px;vertical-align:top;border-bottom:1px solid #e5e9f0;overflow-wrap:anywhere}}th{{background:#e9eef7;color:#334155;font-size:.88rem}}td{{max-width:360px}}tr:last-child td{{border-bottom:0}}.severity{{font-weight:700;color:var(--accent)}}.location{{font:13px/1.55 ui-monospace,monospace}}footer{{margin-top:24px;color:#64748b;font-size:.85rem}}@media print{{:root{{background:#fff}}main{{padding:0}}.table-wrap{{overflow:visible}}table{{min-width:0}}tr{{break-inside:avoid}}}}
 </style></head><body><main><header><div class="brand">TriageLedger / local report</div><h1>{e(title)}</h1><p>{stats['active']} active findings · {stats['occurrences']} occurrences · {stats['status']['resolved']} no longer present</p></header><section aria-label="Active severity" class="metrics">{metrics}</section><h2>Findings</h2><div class="table-wrap"><table><thead><tr><th>Status</th><th>Severity</th><th>Tool / Rule</th><th>Location</th><th>Message</th><th>Count</th></tr></thead><tbody>{rows}</tbody></table></div><footer>No longer present means absent from the supplied current input; it is not proof of remediation. Review sensitive content before sharing this report.</footer></main></body></html>\n"""
+
+
+def render_csv(findings: list[Finding]) -> str:
+    """UTF-8 CSV, protecting against spreadsheet formula interpretation."""
+    import csv
+    import io
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow(("status", "severity", "tool", "rule", "path", "line", "message", "occurrences", "identity"))
+    def safe(value):
+        text = "" if value is None else str(value)
+        # Check after leading whitespace and controls, without removing source data.
+        if text.lstrip(" \t\r\n\v\f\ufeff").startswith(("=", "+", "-", "@")) or text.startswith(("\t", "\r", "\n")):
+            return "'" + text
+        return text
+    for f in findings:
+        writer.writerow([safe(v) for v in (f.status, f.severity, f.tool, f.rule, f.path, f.line, f.message, f.occurrences, f.identity)])
+    return buffer.getvalue()
+
+
+def export_report(findings: list[Finding], fmt: str, title: str = "Security findings") -> bytes:
+    """Shared export for CLI and local interface."""
+    if fmt == "pdf":
+        from .pdf import render_pdf
+        return render_pdf(findings, title)
+    renderers = {"markdown": lambda: render_markdown(findings, title), "html": lambda: render_html(findings, title),
+                 "json": lambda: render_json(findings), "csv": lambda: render_csv(findings)}
+    if fmt not in renderers:
+        from .core import InputError
+        raise InputError(f"unsupported report format: {fmt}")
+    return renderers[fmt]().encode("utf-8")
