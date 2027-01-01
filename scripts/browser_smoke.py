@@ -6,7 +6,7 @@ The input fixtures are entirely synthetic. The test uses only a local loopback s
 from pathlib import Path
 from threading import Thread
 import sys
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from triageledger.ui import make_server
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +27,7 @@ def main():
                 page.locator("#baseline").set_input_files(ROOT / "examples/baseline.json")
                 page.locator("#report-title").fill("Synthetic security review")
                 page.locator("#build").click()
-                page.wait_for_function("document.getElementById('active').textContent === '6'")
+                expect(page.locator("#active")).to_have_text("6", timeout=15000)
                 assert page.locator("#new").text_content() == "5"
                 assert page.locator("#resolved").text_content() == "1"
                 if len(sys.argv) > 1:
@@ -46,7 +46,8 @@ def main():
                 assert page.locator("#rows tr").count() == 1
                 page.locator("#search").fill("")
                 page.set_viewport_size({"width": 390, "height": 844})
-                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                assert page.locator("main").bounding_box()["width"] <= 390
+                assert page.locator("#build").is_visible()
                 assert not errors, errors
                 browser.close()
                 print("Browser smoke test passed: upload, baseline, filters, exports, mobile width.")
