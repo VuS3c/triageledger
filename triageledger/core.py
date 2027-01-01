@@ -172,17 +172,43 @@ def parse_generic(data: dict) -> list[Finding]:
     return output
 
 
+def parse_document(data: dict) -> list[Finding]:
+    """Dispatch known report formats; unknown JSON must not look like an empty scan."""
+    from .adapters import parse_bandit, parse_semgrep, parse_trivy
+    data = _obj(data, "input")
+    if "runs" in data or data.get("version") == "2.1.0":
+        return parse_sarif(data)
+    if data.get("schema") == "triageledger/v1":
+        return parse_generic(data)
+    if "SchemaVersion" in data and ("Results" in data or "ArtifactName" in data):
+        return parse_trivy(data)
+    if "results" in data:
+        results = _array(data["results"], "results")
+        first = results[0] if results and isinstance(results[0], dict) else {}
+        if "metrics" in data or "test_id" in first:
+            return parse_bandit(data)
+        if "version" in data or "check_id" in first:
+            return parse_semgrep(data)
+    raise InputError("unrecognized report: expected SARIF 2.1.0, TriageLedger v1, Semgrep, Bandit or Trivy JSON")
+
+
+def load_bytes(raw: bytes, label: str = "input") -> list[Finding]:
+    try:
+        if len(raw) > MAX_INPUT_BYTES:
+            raise InputError(f"input exceeds the {MAX_INPUT_BYTES // 1024 // 1024} MiB size limit")
+        return parse_document(json.loads(raw.decode("utf-8-sig")))
+    except (UnicodeError, json.JSONDecodeError, InputError, RecursionError) as exc:
+        raise InputError(f"{label}: {exc}") from exc
+
+
 def load(path: str | Path) -> list[Finding]:
     source = Path(path)
     try:
         with source.open("rb") as handle:
             raw = handle.read(MAX_INPUT_BYTES + 1)
-        if len(raw) > MAX_INPUT_BYTES:
-            raise InputError(f"input exceeds the {MAX_INPUT_BYTES // 1024 // 1024} MiB size limit")
-        data = _obj(json.loads(raw.decode("utf-8-sig")), "input")
-        return parse_sarif(data) if "runs" in data else parse_generic(data)
-    except (OSError, UnicodeError, json.JSONDecodeError, InputError) as exc:
+    except OSError as exc:
         raise InputError(f"{source}: {exc}") from exc
+    return load_bytes(raw, str(source))
 
 
 def deduplicate(findings: Iterable[Finding]) -> dict[str, Finding]:

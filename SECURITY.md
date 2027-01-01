@@ -2,7 +2,7 @@
 
 ## Supported version
 
-The current development line (0.1.x) is the only maintained line at this early stage. No long-term support commitment is made.
+The current development line (0.2.x) is the only maintained line at this early stage. No long-term support commitment is made.
 
 ## Reporting a vulnerability
 
@@ -12,4 +12,4 @@ Include the affected version, impact, minimal synthetic reproduction and propose
 
 ## Scope
 
-TriageLedger processes local report files; it is not a scanner and does not execute findings. Security-relevant concerns include untrusted content rendering, unexpected file handling and identity/triage integrity. Running a report generator does not establish that a target system is safe.
+TriageLedger processes local report files; it is not a scanner and does not execute findings. The dashboard listens only on 127.0.0.1 and rejects unexpected Host and Origin values. Do not expose it through a reverse proxy or public tunnel. Security-relevant concerns include untrusted content rendering, unexpected file handling and identity/triage integrity. Running a report generator does not establish that a target system is safe.

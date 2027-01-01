@@ -1,0 +1,5 @@
+{
+  "version": "1.0.0",
+  "errors": [],
+  "results": [{"check_id": "demo.unsafe-default", "path": "demo/settings.py", "start": {"line": 8, "col": 1}, "end": {"line": 8, "col": 12}, "extra": {"message": "Synthetic finding: review default settings.", "severity": "WARNING"}}]
+}
