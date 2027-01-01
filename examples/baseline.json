@@ -1,0 +1,7 @@
+{
+  "schema": "triageledger/v1",
+  "findings": [
+    {"tool": "ExampleScanner", "rule": "EX001", "message": "Demonstration finding: review this unsafe default.", "severity": "high", "path": "demo/config.py", "line": 12},
+    {"tool": "ExampleScanner", "rule": "EX003", "message": "Demonstration finding from previous run.", "severity": "medium", "path": "demo/legacy.py", "line": 4}
+  ]
+}

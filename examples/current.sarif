@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [{
+    "tool": {"driver": {"name": "ExampleScanner", "rules": [
+      {"id": "EX001", "shortDescription": {"text": "Unsafe default"}, "properties": {"security-severity": "8.1"}},
+      {"id": "EX002", "shortDescription": {"text": "Weak fixture setting"}}
+    ]}},
+    "results": [
+      {"ruleId": "EX001", "level": "error", "message": {"text": "Demonstration finding: review this unsafe default."}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "demo/config.py"}, "region": {"startLine": 12}}}]},
+      {"ruleId": "EX001", "level": "error", "message": {"text": "Demonstration finding: review this unsafe default."}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "demo/config.py"}, "region": {"startLine": 12}}}]},
+      {"ruleId": "EX002", "level": "note", "message": {"text": "Demonstration finding: fixture should use a stronger setting."}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "demo/settings.py"}, "region": {"startLine": 7}}}]}
+    ]
+  }]
+}
